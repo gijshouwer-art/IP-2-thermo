@@ -456,7 +456,9 @@ def create_mixed_particles(particles):
         vy = np.random.choice([-1, 1]) * V_0 / np.sqrt(m)
         pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
         particles.append(ParticleClass(m=m, v=[0, vy], r=pos, R=RADIUS))
+```
 
+```python
 particles = []
 create_mixed_particles(particles)
 v_licht, v_zwaar, E_licht, E_zwaar = [], [], [], []
