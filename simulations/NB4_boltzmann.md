@@ -166,7 +166,7 @@ def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
     for i in range(N):
-        vy = np.random.choice([-1, 1]) * V_0     # alleen verticaal, willekeurig omhoog/omlaag
+        vy = V_0                                 # alleen verticaal (omhoog)
         pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
         particles.append(ParticleClass(m=1.0, v=[0, vy], r=pos, R=RADIUS))
 ```
@@ -182,7 +182,7 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 
 def calculate_num_steps():
     # afstand 2*BOX_SIZE_0 met snelheid V_0, stapgrootte DT
-    return int(2 * BOX_SIZE_0 / (V_0 * DT))
+    return round(2 * BOX_SIZE_0 / (V_0 * DT))
 
 num_steps = calculate_num_steps()   # ~667
 
@@ -394,15 +394,15 @@ for i in range(5000):
 norm_counts = tot_counts / 20
 
 def maxwell2d(v, a):
-    # f_2D(v) met a = m/(2kT): (mv/kT) exp(-mv^2/2kT) = 2 a v exp(-a v^2)
-    return 2 * a * v * np.exp(-a * v**2)
+    # f_2D(v) met a = m/kT: (mv/kT) exp(-mv^2/2kT) = a v exp(-a v^2 / 2)
+    return a * v * np.exp(-a * v**2 / 2)
 
 v_mid = (bins[:-1] + bins[1:]) / 2      # midden van de bins
-popt, pcov = curve_fit(maxwell2d, v_mid, norm_counts, p0=[1])
+popt, pcov = curve_fit(maxwell2d, v_mid, norm_counts, p0=[2])
 a_fit, da_fit = popt[0], np.sqrt(pcov[0, 0])
 
 m = 1.0
-kT_fit = m / (2 * a_fit)
+kT_fit = m / a_fit
 dkT_fit = kT_fit * da_fit / a_fit
 print(f'a = {a_fit:.3f} ± {da_fit:.3f},  kT = {kT_fit:.3f} ± {dkT_fit:.3f}')
 
@@ -419,7 +419,7 @@ Controleer of de temperatuur van de verdeling klopt met je verwachting en overee
 ```
 
 
-Verwachting: in 2D is $\left<E_{kin}\right> = kT$ (twee vrijheidsgraden van $\frac12 kT$). Elk deeltje start met $\frac12 m V_0^2 = 0.5$, en de energie blijft behouden, dus $kT = 0.5$ en $a = m/2kT = 1$.
+Verwachting: in 2D is $\left<E_{kin}\right> = kT$ (twee vrijheidsgraden van $\frac12 kT$). Elk deeltje start met $\frac12 m V_0^2 = 0.5$, en de energie blijft behouden, dus $kT = 0.5$ en $a = m/kT = 2$.
 
 ```python
 print('kT verwacht:', 0.5 * 1.0 * V_0**2, '  kT uit fit:', kT_fit)
