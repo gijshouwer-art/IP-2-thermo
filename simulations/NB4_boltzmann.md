@@ -165,7 +165,14 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
+<<<<<<< HEAD
     ### YOUR CODE HERE ###
+=======
+    for i in range(N):
+        vy = V_0                                 # alleen verticaal (omhoog)
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=1.0, v=[0, vy], r=pos, R=RADIUS))
+>>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
 ```
 
 
@@ -177,12 +184,42 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
+<<<<<<< HEAD
 #def calculate_num_steps():
 #    return ...
 
 ### YOUR CODE HERE ###
 ```
 
+=======
+def calculate_num_steps():
+    # afstand 2*BOX_SIZE_0 met snelheid V_0, stapgrootte DT
+    return round(2 * BOX_SIZE_0 / (V_0 * DT))
+
+num_steps = calculate_num_steps()   # ~667
+
+particles = []
+create_uniform_particles(particles)
+E_x = np.zeros(num_steps)
+E_y = np.zeros(num_steps)
+for i in range(num_steps):
+    take_time_step(particles)
+    E_x[i] = sum(0.5 * p.m * p.v[0]**2 for p in particles)
+    E_y[i] = sum(0.5 * p.m * p.v[1]**2 for p in particles)
+
+plt.figure()
+plt.xlabel('Time [step]')
+plt.ylabel('Kinetische energie [a.u.]')
+plt.plot(E_x, label='$E_x$')
+plt.plot(E_y, label='$E_y$')
+plt.plot(E_x + E_y, 'k--', label='totaal')
+plt.legend()
+plt.show()
+```
+
+Alle energie begint in $y$. Door botsingen loopt $E_x$ op en $E_y$ af, tot ze allebei rond de helft van het totaal schommelen: elke vrijheidsgraad krijgt gemiddeld $\frac12 kT$. De totale energie blijft constant.
+
+>>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
 <!-- #region tags=[] -->
 Aan het resultaat van je simulatie kan je zien dat de deeltjes zich inderdaad gedragen volgens equipartitiebeginsel. Afwijkingen van het gemiddelde zijn het gevolg van de statistiek en worden voor grotere aantallen deeltjes relatief kleiner. 
 <!-- #endregion -->
@@ -369,8 +406,29 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
+<<<<<<< HEAD
 def maxwell2d(v,a):
 ### YOUR CODE HERE ###
+=======
+def maxwell2d(v, a):
+    # f_2D(v) met a = m/kT: (mv/kT) exp(-mv^2/2kT) = a v exp(-a v^2 / 2)
+    return a * v * np.exp(-a * v**2 / 2)
+
+v_mid = (bins[:-1] + bins[1:]) / 2      # midden van de bins
+popt, pcov = curve_fit(maxwell2d, v_mid, norm_counts, p0=[2])
+a_fit, da_fit = popt[0], np.sqrt(pcov[0, 0])
+
+m = 1.0
+kT_fit = m / a_fit
+dkT_fit = kT_fit * da_fit / a_fit
+print(f'a = {a_fit:.3f} ± {da_fit:.3f},  kT = {kT_fit:.3f} ± {dkT_fit:.3f}')
+
+v_plot = np.linspace(0, 3 * V_0, 200)
+plt.stairs(norm_counts, bins, fill=True, alpha=0.5, label='simulatie')
+plt.plot(v_plot, maxwell2d(v_plot, a_fit), 'r-', label='fit')
+plt.legend()
+plt.show()
+>>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
 ```
 
 ```{exercise}
@@ -379,6 +437,25 @@ Controleer of de temperatuur van de verdeling klopt met je verwachting en overee
 ```
 
 
+<<<<<<< HEAD
+=======
+Verwachting: in 2D is $\left<E_{kin}\right> = kT$ (twee vrijheidsgraden van $\frac12 kT$). Elk deeltje start met $\frac12 m V_0^2 = 0.5$, en de energie blijft behouden, dus $kT = 0.5$ en $a = m/kT = 2$.
+
+```python
+print('kT verwacht:', 0.5 * 1.0 * V_0**2, '  kT uit fit:', kT_fit)
+print('kT uit gemiddelde Ekin:', np.mean([p.kin_energy for p in particles]))
+
+# naar SI met de omrekenfactoren uit NB3 (N2, V_UNIT gekozen bij 293 K)
+k_B = 1.380649e-23
+M_UNIT = 28 * 1.66e-27
+V_UNIT = np.sqrt(2 * k_B * 293 / M_UNIT)
+E_UNIT = M_UNIT * V_UNIT**2
+print('T uit fit:', kT_fit * E_UNIT / k_B, 'K')
+```
+
+De fit geeft $kT \approx 0.5$ (binnen de fitonzekerheid van ~7%), dus de verdeling klopt met de gekozen constanten. In SI is dat $\approx 293$ K, precies de temperatuur waarmee we in NB3 de snelheidseenheid hebben gekozen. Kleine afwijkingen komen door de beperkte statistiek (40 deeltjes, 20 momentopnames) en doordat de eerste momentopname bij $i=0$ nog vóór evenwicht is (alle snelheden $V_0$, een extra piek bij $v=1$).
+
+>>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5
 We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende massa's in de simulatie te stoppen:
@@ -389,6 +466,55 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 - Bedenk zelf een interessante uitbreiding.
 ```
 
+<<<<<<< HEAD
 ```python tags=["NB4_excellent"]
 
 ```
+=======
+De zware deeltjes ($m=4$) krijgen beginsnelheid $V_0/2$, zodat alle deeltjes met dezelfde energie starten. In evenwicht hebben beide soorten dezelfde $kT$, dus de zware deeltjes zijn gemiddeld 2× zo langzaam. De grootheid die voor beide hetzelfde is, is de kinetische energie $E=\frac12 mv^2$: in 2D geldt $f(E)=\frac{1}{kT}e^{-E/kT}$, onafhankelijk van $m$.
+
+```python tags=["NB4_excellent"]
+def create_mixed_particles(particles):
+    """ helft m=1, helft m=4, allemaal verticaal met dezelfde energie """
+    particles.clear()
+    for i in range(N):
+        m = 1.0 if i < N // 2 else 4.0
+        vy = np.random.choice([-1, 1]) * V_0 / np.sqrt(m)
+        pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
+        particles.append(ParticleClass(m=m, v=[0, vy], r=pos, R=RADIUS))
+```
+
+```python
+particles = []
+create_mixed_particles(particles)
+v_licht, v_zwaar, E_licht, E_zwaar = [], [], [], []
+for i in range(10000):
+    take_time_step(particles)
+    if i > 500 and i % 100 == 0:          # eerst evenwicht, dan meten
+        for p in particles:
+            if p.m == 1.0:
+                v_licht.append(np.linalg.norm(p.v)); E_licht.append(p.kin_energy)
+            else:
+                v_zwaar.append(np.linalg.norm(p.v)); E_zwaar.append(p.kin_energy)
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
+ax1.hist(v_licht, bins=25, range=[0, 3*V_0], density=True, alpha=0.5, label='m=1')
+ax1.hist(v_zwaar, bins=25, range=[0, 3*V_0], density=True, alpha=0.5, label='m=4')
+ax1.set_xlabel('Speed'); ax1.set_ylabel('Kansdichtheid'); ax1.legend()
+
+kT = np.mean(E_licht + E_zwaar)           # in 2D: <E> = kT
+E_plot = np.linspace(0, 3, 200)
+ax2.hist(E_licht, bins=25, range=[0, 3], density=True, alpha=0.5, label='m=1')
+ax2.hist(E_zwaar, bins=25, range=[0, 3], density=True, alpha=0.5, label='m=4')
+ax2.plot(E_plot, np.exp(-E_plot / kT) / kT, 'k-', label='$e^{-E/kT}/kT$')
+ax2.set_xlabel('Kinetische energie'); ax2.legend()
+plt.show()
+
+print('<E> licht:', np.mean(E_licht), '  <E> zwaar:', np.mean(E_zwaar))
+print('<v> licht / <v> zwaar:', np.mean(v_licht) / np.mean(v_zwaar), '(verwacht 2)')
+```
+
+De snelheidshistogrammen verschillen (zwaar is smaller en ligt bij lagere $v$), maar de energiehistogrammen vallen over elkaar en volgen de Boltzmann-factor $e^{-E/kT}$. Beide soorten hebben dezelfde gemiddelde energie: equipartitie geldt ook tussen verschillende massa's.
+
+Eigen uitbreiding: de energieverdeling vergelijken met de exponentiële Boltzmann-verdeling (rechterplot). Dat laat zien dat de Maxwell-snelheidsverdeling eigenlijk de Boltzmann-factor $e^{-E/kT}$ is, omgeschreven naar snelheid.
+>>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
