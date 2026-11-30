@@ -261,11 +261,7 @@ De deeltjes zijn dus uniform over de doos verdeeld.```
 ```python tags=["NB2_init"] editable=true slideshow={"slide_type": ""}
 def create_particles(particles):
     ''' Leegmaken en opnieuw aanmaken van deeltjes '''
-<<<<<<< HEAD
-    particles.clear
-=======
     particles.clear()
->>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
     for i in range(N):
         vx = np.random.uniform(-V_0, V_0)
         vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)        
@@ -847,11 +843,10 @@ Plot hieronder het aantal botsingen als functie van de tijd.
 ```
 
 
-```python
+
 
 De counter staat in `handle_collisions` (`counter += 1` per botsing) en wordt elke tijdstap op 0 gezet en opgeslagen in `botsingen` (zie de cel met de 400 tijdstappen).
 
-```
 ```python
 plt.figure()
 plt.plot(np.arange(len(botsingen)) * dt, botsingen, '.-')
