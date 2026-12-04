@@ -507,15 +507,11 @@ def update(frame):
     particle.update_position()
     dot.set_data([particle.r[0]], [particle.r[1]])
 
-    if particle.r[0] > 10:
-        particle.r[0] = -10
-    elif particle.r[0] < -10:
-        particle.r[0] = 10
-
-    if particle.r[1] > 10:
-        particle.r[1] = -10
-    elif particle.r[1] < -10:
-        particle.r[1] = 10
+    # links eruit = rechts erin (en andersom): spiegel de coordinaat
+    if abs(particle.r[0]) >= 10:
+        particle.r[0] = -particle.r[0]
+    if abs(particle.r[1]) >= 10:
+        particle.r[1] = -particle.r[1]
 
     return dot,      
 ```
@@ -533,22 +529,16 @@ Test wederom je code door de vernieuwde functie hierboven te plakken.
 def update(frame):
     particle.update_position()
 
-    # links en rechts
-    if particle.r[0] + particle.R >= 10:
-        particle.r[0] = 10 - particle.R
+    # links en rechts: snelheid van de wand af richten
+    if particle.r[0] >= 10:
         particle.v[0] = -abs(particle.v[0])
-
-    elif particle.r[0] - particle.R <= -10:
-        particle.r[0] = -10 + particle.R
+    elif particle.r[0] <= -10:
         particle.v[0] = abs(particle.v[0])
 
     # boven en onder
-    if particle.r[1] + particle.R >= 10:
-        particle.r[1] = 10 - particle.R
+    if particle.r[1] >= 10:
         particle.v[1] = -abs(particle.v[1])
-
-    elif particle.r[1] - particle.R <= -10:
-        particle.r[1] = -10 + particle.R
+    elif particle.r[1] <= -10:
         particle.v[1] = abs(particle.v[1])
 
     dot.set_data([particle.r[0]], [particle.r[1]])

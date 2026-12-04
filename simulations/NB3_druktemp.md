@@ -28,7 +28,7 @@ Bij het maken van deze module kun je de Feynman lectures on Physics erg goed geb
 Eerst roepen we de juiste pakketten van Python aan en bepalen we de waardes van de constanten van onze simulatie.
 <!-- #endregion -->
 
-```python tags=["NB3_init"]
+```python tags=["NB3_init_1"]
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
@@ -44,7 +44,7 @@ DT = 0.1 * RADIUS / V_0        # Tijdstap om geen botsing te missen
 De klasse voor de gasmoleculen en de functies voor hun onderlinge interactie:
 <!-- #endregion -->
 
-```python tags=["NB3_init"]
+```python tags=["NB3_init_2"]
 class ParticleClass:
     def __init__(self, m, v, r, R):
         """ maakt een deeltje (constructor) """
@@ -93,7 +93,7 @@ def particle_collision(p1: ParticleClass, p2: ParticleClass):
 Het volume met de 'oude' randvoorwaarden. Dit zijn niet de randvoorwaarden van het vorige werkblad, maar de randvoorwaarden die je eerder hebt gebruikt. Hierbij botsen de deeltjes elastisch met de wanden van het volume. 
 <!-- #endregion -->
 
-```python tags=["NB3_init"]
+```python tags=["NB3_init_3"]
 def box_collision(particle: ParticleClass):
     ''' botsing met harde wanden '''
     if abs(particle.r[0]) + particle.R > BOX_SIZE_0/2: 
@@ -108,7 +108,7 @@ def box_collision(particle: ParticleClass):
 Het uitvoeren en samennemen van deze functies over een lijst met deeltjes:
 <!-- #endregion -->
 
-```python tags=["NB3_init"]
+```python tags=["NB3_init_4"]
 def create_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes  in lijst """
     particles.clear()
@@ -222,9 +222,9 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
-    # 2D: f=2, dus kT = <Ekin> (simulatie-eenheden, k=1)
-    temp = np.mean([p.kin_energy for p in particles])
-    return temp
+    # 2D: f=2, dus kT = <Ekin>  ->  T = <Ekin> / k
+    k = 1.380649e-23
+    return np.mean([p.kin_energy for p in particles]) / k
 ```
 
 <!-- #region tags=[] -->
@@ -252,7 +252,7 @@ create_particles(particles)
 for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
-    temperatures[i] = temperature(particles) * E_UNIT / k_B   # in K
+    temperatures[i] = temperature(particles) * E_UNIT        # Ekin in J -> T in K
 
 plt.figure()
 plt.xlabel('Time')
