@@ -165,14 +165,10 @@ Maak een alternatieve vorm van de functie `create_particles` die alle deeltjes e
 def create_uniform_particles(particles):
     """ Leegmaken en opnieuw aanmaken van deeltjes met uniforme snelheid in lijst """
     particles.clear()
-<<<<<<< HEAD
-    ### YOUR CODE HERE ###
-=======
     for i in range(N):
         vy = V_0                                 # alleen verticaal (omhoog)
         pos = np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2)
         particles.append(ParticleClass(m=1.0, v=[0, vy], r=pos, R=RADIUS))
->>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
 ```
 
 
@@ -184,14 +180,6 @@ Creëer `N` deeltjes met deze functie en plot hiervan de kinetische energie in d
 ```python tags=["NB4_numsteps"]
 # Jouw antwoord
 
-<<<<<<< HEAD
-#def calculate_num_steps():
-#    return ...
-
-### YOUR CODE HERE ###
-```
-
-=======
 def calculate_num_steps():
     # afstand 2*BOX_SIZE_0 met snelheid V_0, stapgrootte DT
     return round(2 * BOX_SIZE_0 / (V_0 * DT))
@@ -219,7 +207,6 @@ plt.show()
 
 Alle energie begint in $y$. Door botsingen loopt $E_x$ op en $E_y$ af, tot ze allebei rond de helft van het totaal schommelen: elke vrijheidsgraad krijgt gemiddeld $\frac12 kT$. De totale energie blijft constant.
 
->>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
 <!-- #region tags=[] -->
 Aan het resultaat van je simulatie kan je zien dat de deeltjes zich inderdaad gedragen volgens equipartitiebeginsel. Afwijkingen van het gemiddelde zijn het gevolg van de statistiek en worden voor grotere aantallen deeltjes relatief kleiner. 
 <!-- #endregion -->
@@ -406,10 +393,6 @@ for i in range(5000):
 
 norm_counts = tot_counts / 20
 
-<<<<<<< HEAD
-def maxwell2d(v,a):
-### YOUR CODE HERE ###
-=======
 def maxwell2d(v, a):
     # f_2D(v) met a = m/kT: (mv/kT) exp(-mv^2/2kT) = a v exp(-a v^2 / 2)
     return a * v * np.exp(-a * v**2 / 2)
@@ -428,7 +411,6 @@ plt.stairs(norm_counts, bins, fill=True, alpha=0.5, label='simulatie')
 plt.plot(v_plot, maxwell2d(v_plot, a_fit), 'r-', label='fit')
 plt.legend()
 plt.show()
->>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
 ```
 
 ```{exercise}
@@ -437,8 +419,6 @@ Controleer of de temperatuur van de verdeling klopt met je verwachting en overee
 ```
 
 
-<<<<<<< HEAD
-=======
 Verwachting: in 2D is $\left<E_{kin}\right> = kT$ (twee vrijheidsgraden van $\frac12 kT$). Elk deeltje start met $\frac12 m V_0^2 = 0.5$, en de energie blijft behouden, dus $kT = 0.5$ en $a = m/kT = 2$.
 
 ```python
@@ -455,7 +435,6 @@ print('T uit fit:', kT_fit * E_UNIT / k_B, 'K')
 
 De fit geeft $kT \approx 0.5$ (binnen de fitonzekerheid van ~7%), dus de verdeling klopt met de gekozen constanten. In SI is dat $\approx 293$ K, precies de temperatuur waarmee we in NB3 de snelheidseenheid hebben gekozen. Kleine afwijkingen komen door de beperkte statistiek (40 deeltjes, 20 momentopnames) en doordat de eerste momentopname bij $i=0$ nog vóór evenwicht is (alle snelheden $V_0$, een extra piek bij $v=1$).
 
->>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3
 ```{exercise} 🌶 Uitbreiding
 :label: ex-boltzmann-5
 We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende massa's in de simulatie te stoppen:
@@ -466,11 +445,6 @@ We kunnen deze opdracht makkelijk uitbreiden door de deeltjes van verschillende 
 - Bedenk zelf een interessante uitbreiding.
 ```
 
-<<<<<<< HEAD
-```python tags=["NB4_excellent"]
-
-```
-=======
 De zware deeltjes ($m=4$) krijgen beginsnelheid $V_0/2$, zodat alle deeltjes met dezelfde energie starten. In evenwicht hebben beide soorten dezelfde $kT$, dus de zware deeltjes zijn gemiddeld 2× zo langzaam. De grootheid die voor beide hetzelfde is, is de kinetische energie $E=\frac12 mv^2$: in 2D geldt $f(E)=\frac{1}{kT}e^{-E/kT}$, onafhankelijk van $m$.
 
 ```python tags=["NB4_excellent"]
@@ -517,4 +491,3 @@ print('<v> licht / <v> zwaar:', np.mean(v_licht) / np.mean(v_zwaar), '(verwacht 
 De snelheidshistogrammen verschillen (zwaar is smaller en ligt bij lagere $v$), maar de energiehistogrammen vallen over elkaar en volgen de Boltzmann-factor $e^{-E/kT}$. Beide soorten hebben dezelfde gemiddelde energie: equipartitie geldt ook tussen verschillende massa's.
 
 Eigen uitbreiding: de energieverdeling vergelijken met de exponentiële Boltzmann-verdeling (rechterplot). Dat laat zien dat de Maxwell-snelheidsverdeling eigenlijk de Boltzmann-factor $e^{-E/kT}$ is, omgeschreven naar snelheid.
->>>>>>> f61c55e58b0364eac1dc0e114d3f003e3ddfe0e3

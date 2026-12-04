@@ -254,7 +254,7 @@ Alle deeltjes dan hebben dus precies dezelfde snelheid maar weel een andere rich
 
 Positie: np.random.uniform(-BOX_SIZE_0/2 + RADIUS, BOX_SIZE_0/2 - RADIUS, 2) kiest $x$ en $y$ random onafhankelijk en uniform. De deeltjes worden binnen de doos geplaatst, op minstens straal afstand van de wand.
 
-De deeltjes zijn dus uniform over de doos verdeeld.```
+De deeltjes zijn dus uniform over de doos verdeeld.
 
 ```
 
