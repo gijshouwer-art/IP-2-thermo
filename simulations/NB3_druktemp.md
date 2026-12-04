@@ -274,11 +274,11 @@ In een vorige module heb je de vermenigvuldigingsfactoren en eenheden bij de con
 ```
 <!-- #endregion -->
 
-Schaalfactoren uit NB2: oppervlak per deeltje $(1.6\,\mathrm{nm})^2$ en 100/40 = 2.5 eenheden$^2$ per deeltje, dus 1 lengte-eenheid ≈ 1 nm. Snelheid: $v=\sqrt{2kT/m}\approx 4\cdot10^2$ m/s voor N$_2$ bij 293 K. Massa: 1 N$_2$-molecuul.
+factoren uit NB2: oppervlak per deeltje is $(1.6\,\mathrm{nm})^2$ en 100/40 = 2.5 eenheden$^2$ per deeltje, dus 1 lengte eenheid is ongeveer 1 nm. Snelheid: $v=\sqrt{2kT/m}\approx 4\cdot10^2$ m/s voor N$_2$ bij 293 K. Massa is 1 N$_2$-molecuul.
 
 ```python
-L_UNIT = 1.6e-9 / np.sqrt(BOX_SIZE_0**2 / N)  # m, ~1 nm
-T_UNIT = L_UNIT / V_UNIT        # s per tijdeenheid
+L_UNIT = 1.6e-9 / np.sqrt(BOX_SIZE_0**2 / N)  # m en ongv 1 nm
+T_UNIT = L_UNIT / V_UNIT        # seconde per tijdeenheid
 
 plt.figure()
 plt.xlabel('Tijd [ps]')
@@ -383,7 +383,7 @@ plt.show()
 
 ```
 
-Verklaring: met maar 40 deeltjes botst er per tijdstap meestal geen enkel deeltje met de wand (druk 0), en soms wel een (piek). De druk is dus heel ruizig.
+Verklaring: met maar 40 deeltjes botst er per tijd stap meestal geen deeltje met de wand (druk 0), en soms wel, dan is er een piek. Er is dan veel ruis te zien in de druk.
 
 <!-- #region tags=[] -->
 ## Verbeteren van code: middelen
@@ -401,7 +401,7 @@ Zet je initiële waarden weer terug.
 ```
 <!-- #endregion -->
 
-Volume moet ook 10x groter, anders wordt de dichtheid (en dus de druk) 10x hoger. In 2D: zijde $\times\sqrt{10}$.
+Volume moet 10x groter, anders wordt de dichtheid en dus de druk 10 keer hoger. In 2D dan: zijde $\times\sqrt{10}$
 
 ```python tags=[]
 N, BOX_SIZE_0 = 400, 10 * np.sqrt(10)
@@ -417,7 +417,7 @@ plt.ylabel('Pressure [a.u.]')
 plt.plot(times, pressures, '-r')
 plt.show()
 
-N, BOX_SIZE_0 = 40, 10   # terugzetten
+N, BOX_SIZE_0 = 40, 10
 ```
 
 Meer pieken, dus gladder, maar het duurt veel langer (botsingscheck schaalt met $N^2$).
