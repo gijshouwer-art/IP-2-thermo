@@ -51,6 +51,10 @@ DT = 0.1 * RADIUS / V_0      # Tijdstap in ps (kort om geen botsing te missen)
 V_PISTON_0 = -0.02 * V_0      # Startsnelheid van zuiger 
 # (negatief betekent zowel links als rechts naar binnen gericht)
 k_B = 1.38E-23
+
+# eenheden (zelfde als NB5): massa 1 = N2-molecuul, snelheid in nm/ps = 1000 m/s
+M_UNIT = 28 * 1.66e-27       # kg
+E_UNIT = M_UNIT * 1e3**2     # J per energie-eenheid van de simulatie
 ```
 
 De klasse voor het gasmolecuul met de interacties:
@@ -114,14 +118,38 @@ def top_down_collision(particle: ParticleClass):
 def left_right_collision(particle: ParticleClass):
     """ verzorgen van botsingen met wand links en rechts, die als zuiger kunnen bewegen """
     global box_length, v_piston, impulse_outward, work
+    # zelfde als NB5: bewegende wand, arbeid door het gas dW = v_piston * stoot
     if particle.r[0] > box_length/2 - particle.R:
-        # kopieer de correcte code van de functie zoals je die in het vorige werkblad hebt opgesteld
-        ### YOUR CODE HERE ###
+        particle.r[0] = box_length/2 - particle.R
+        if particle.v[0] > v_piston:
+            v_oud = particle.v[0]
+            particle.v[0] = 2 * v_piston - v_oud
+            stoot = particle.m * (v_oud - particle.v[0])
+            impulse_outward += stoot
+            work += v_piston * stoot
     elif particle.r[0] < -box_length/2 + particle.R:
-        # kopieer de correcte code van de functie zoals je die in het vorige werkblad hebt opgesteld
-        ### YOUR CODE HERE ###
+        particle.r[0] = -box_length/2 + particle.R
+        if particle.v[0] < -v_piston:
+            v_oud = particle.v[0]
+            particle.v[0] = -2 * v_piston - v_oud
+            stoot = particle.m * (particle.v[0] - v_oud)
+            impulse_outward += stoot
+            work += v_piston * stoot
 
-    return temp
+def create_particles(particles):
+    """ leegmaken en opnieuw aanmaken van deeltjes in lijst (uit NB5) """
+    global box_length, box_height
+    particles.clear()
+    for _ in range(N):
+        vx = np.random.uniform(-V_0, V_0)
+        vy = np.random.choice([-1, 1]) * np.sqrt(V_0**2 - vx**2)
+        x = np.random.uniform(-box_length/2 + RADIUS, box_length/2 - RADIUS)
+        y = np.random.uniform(-box_height/2 + RADIUS, box_height/2 - RADIUS)
+        particles.append(ParticleClass(m=1.0, v=[vx, vy], r=[x, y], R=RADIUS))
+
+def temperature(particles) -> float:
+    """ temperatuur in K: 2D, f=2, dus kT = <Ekin> """
+    return np.mean([p.kin_energy for p in particles]) * E_UNIT / k_B
         
 def handle_collisions(particles):
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
@@ -237,13 +265,21 @@ def top_down_collision(particle: ParticleClass) -> None:
         kin_voor = particle.kin_energy
         particle.r[1] = box_height/2 - particle.R
         particle.v[1] *= -1
-        ### YOUR CODE HERE ###
+        vy_in = abs(particle.v[1])                       # snelheid naar de wand toe
+        if set_temp > 0:                                 # thermostaat aan: schalen
+            particle.v *= np.sqrt(set_temp / temperature(particles))
+        impulse_outward += particle.m * (vy_in + abs(particle.v[1]))
+        heat += particle.kin_energy - kin_voor           # > 0: warmte het gas in
     elif particle.r[1] < -box_height/2 + particle.R:
         v_voor = particle.v
         kin_voor = particle.kin_energy
         particle.r[1] = -box_height/2 + particle.R
         particle.v[1] *= -1
-        ### YOUR CODE HERE ###
+        vy_in = abs(particle.v[1])
+        if set_temp > 0:
+            particle.v *= np.sqrt(set_temp / temperature(particles))
+        impulse_outward += particle.m * (vy_in + abs(particle.v[1]))
+        heat += particle.kin_energy - kin_voor
 ```
 
 Met deze nieuwe definitie van de functies, draaien we een simulatie waarin we zowel de temperatuur als de druk plotten als functie van het volume.
@@ -309,7 +345,7 @@ We kiezen hier voor een andere fitfunctie als bij het vorige werkblad. De formul
 Maak daarom weer gebruik van van de extra optie `p0=` in de argumenten van de functie `curve_fit`.
 ```
 
-````{tip}
+```{tip}
 :class: dropdown
 Het zelfstandig afschatten van `p0` is lastig, maar omdat de relatie tussen $p$ en $V$ bekend is, kunnen we wel een eerste stap maken door twee van onze metingen te nemen ($p_0$ en $p_1$ en $V_0$ en $V_1$), delen we die waarden door elkaar en nemen we links en rechts de logaritme krijgen we:
 
@@ -327,17 +363,15 @@ Let op het - teken!
 Waar we nog verder rekening mee moeten houden is dat een verkeerde waarde voor $n_{init}$ kan zorgen voor hele grote fouten in $a_{init}$ omdat die exponentieel mee telt.
 Omdat $p$ en $V$ fluctueren door het gering aantal deeltjes kunnen we beter waarden voor sampelen waarbij we een keuze maken moeten tussen grotere sample size voor reduceren van ruis en kleine sampele size om het effect van de zuiger klein te houden:
 
-```python tags=["NB6_7"]
-p0 = np.mean(pressures[100:110])
-p1 = np.mean(pressures[N:N+10])
-V0 = np.mean(volumes[100:110])
-V1 = np.mean(volumes[N:N+10])
+    p0 = np.mean(pressures[100:110])
+    p1 = np.mean(pressures[N:N+10])
+    V0 = np.mean(volumes[100:110])
+    V1 = np.mean(volumes[N:N+10])
 
-n_init = -np.log(p0/p1) / np.log(V0/V1)
-a_init = p0 * V0**(-n_init)
+    n_init = -np.log(p0/p1) / np.log(V0/V1)
+    a_init = p0 * V0**(-n_init)
+
 ```
-
-```` 
 
 
 ```python tags=["NB6_8"]
@@ -356,7 +390,19 @@ print(a_init)
 def power_law(vol, a, b, n):
     return a * (vol-b)**n    
 
-### YOUR CODE HERE ###
+start = 100                       # eerste stappen weg: druk is dan nog aan het opbouwen
+popt, pcov = curve_fit(power_law, volumes[start:], pressures[start:], p0=[a_init, 0, -n_init])
+a_fit, b_fit, n_fit = popt
+print(f"n = {n_fit:.2f} ± {np.sqrt(pcov[2,2]):.2f}   (isotherm verwacht: -1)")
+print(f"b = {b_fit:.1f} nm^2   (oppervlak deeltjes N*pi*R^2 = {N*np.pi*RADIUS**2:.1f} nm^2)")
+
+plt.figure()
+plt.plot(volumes, pressures, '.', ms=2, label='simulatie')
+plt.plot(volumes[start:], power_law(volumes[start:], *popt), 'k-', label=f'fit, n = {n_fit:.2f}')
+plt.xlabel('Volume [nm$^2$]')
+plt.ylabel('Pressure [a.u.]')
+plt.legend()
+plt.show()
 
 ```
 
@@ -368,7 +414,7 @@ Als je ervan uit kan gaan dat de afvoer van warmte evenredig is met het verschil
 ```
 
 ```{solution} ex-thermostat-06
-### YOUR CODE HERE ###
+De zuiger doet steeds sneller arbeid op het gas: $P_W = p \cdot \frac{dV}{dt}$ met $p \propto 1/V$ en $\frac{dV}{dt}$ constant, dus bij een klein volume komt er per seconde veel meer energie bij. De thermostaat moet die energie als warmte weer afvoeren. De afvoer is evenredig met $T_\text{gas} - T_\text{wand}$, en het gas botst niet vaker tegen de boven- en onderwand: dat aantal hangt af van $N$, $v$ en de hoogte, en die blijven gelijk. Meer warmte afvoeren kan dus alleen als het temperatuurverschil groter wordt. Daarom loopt $T$ op bij kleine volumes, en daardoor is de fit-exponent ook iets groter dan 1 ($n \approx -1{,}3$).
 ```
 
 
@@ -390,7 +436,20 @@ plt.ylabel('Energy [J]')
 # maak de juiste combinatie van `temperatures`, `works`, en `heats` die contstant is. Let daarbij netjes op de eenheden. 
 # plot deze combinatie als functie van de `volumes`.
 
-### YOUR CODE HERE ###
+# eerste hoofdwet: dU = Q - W (W = arbeid door het gas), dus U + W - Q = constant
+U = N * k_B * temperatures          # J, 2D: f=2, U = N kT
+W = works * E_UNIT                  # J
+Q = heats * E_UNIT                  # J
+som = U + W - Q
+
+plt.plot(volumes, U - U[0], label='$U - U_0$')
+plt.plot(volumes, W, label='$W$ (door gas)')
+plt.plot(volumes, Q, label='$Q$ (naar gas)')
+plt.plot(volumes, som - som[0], 'k', lw=2, label='$U + W - Q$')
+plt.legend()
+plt.show()
+
+print(f"W = {W[-1]:.2e} J, Q = {Q[-1]:.2e} J, verandering som = {som[-1] - som[0]:.1e} J")
 ```
 
 In het boek wordt uitgelegd dat er maar twee vormen van energieoverdracht zijn van een systeem naar de omgeving. Dit kan via warmteoverdracht of via arbeid.
@@ -413,6 +472,89 @@ Als we die temperaturen verschillend maken, kunnen we kijken naar de thermische 
 - Geef de warmtegeleidingscoëfficiënt in W/K van het ideaalgas in je simulatie. (Opmerking: De warmtegeleidingscoëfficiënt wordt normaal gegeven in W/mK, maar in onze tweedimensionale simulatie valt de lengteafhankelijkheid er uit)
 ```
 
-```python tags=["NB6_11"]
+Aanpak: zuiger stil, bovenwand heet en onderwand koud. Een deeltje dat een wand raakt, wordt geschaald met $\sqrt{T_\text{wand}/T_\text{laag}}$. Hierbij is $T_\text{laag}$ de temperatuur van het kwart van de deeltjes dat het dichtst bij die wand zit. Met de gemiddelde temperatuur van álle deeltjes zou de hete wand een deeltje dat al heet is nóg heter maken. Na een inlooptijd meten we de warmte die boven het gas in gaat en onder het gas uit gaat. Om het sneller te maken worden de botsingen in één keer met numpy gezocht.
 
+```python tags=["NB6_11"]
+def handle_collisions_snel(particles):
+    """ zelfde als handle_collisions, maar overlap in één keer met numpy zoeken """
+    r = np.array([p.r for p in particles])
+    d2 = ((r[:, None, :] - r[None, :, :])**2).sum(axis=-1)
+    for a, b in zip(*np.nonzero(np.triu(d2 < (2 * RADIUS)**2, 1))):
+        particle_collision(particles[a], particles[b])
+
+def wand_thermostaat(particle):
+    """ boven: wand op T_boven, onder: wand op T_onder; warmte apart bijhouden """
+    global heat_boven, heat_onder
+    if particle.r[1] > box_height/2 - particle.R:
+        particle.r[1] = box_height/2 - particle.R
+        kin_voor = particle.kin_energy
+        particle.v[1] = -abs(particle.v[1])
+        particle.v *= np.sqrt(T_boven / T_laag_boven)
+        heat_boven += particle.kin_energy - kin_voor
+    elif particle.r[1] < -box_height/2 + particle.R:
+        particle.r[1] = -box_height/2 + particle.R
+        kin_voor = particle.kin_energy
+        particle.v[1] = abs(particle.v[1])
+        particle.v *= np.sqrt(T_onder / T_laag_onder)
+        heat_onder += particle.kin_energy - kin_voor
+
+def geleiding(hoogte, dT, inloop=5000, meten=20000):
+    """ hoogte in eenheden BOX_SIZE_0, dT als fractie van T0. Geeft warmtestroom (W), T_wand verschil (K), profiel """
+    global N, box_length, box_height, v_piston, work, impulse_outward
+    global T_boven, T_onder, T_laag_boven, T_laag_onder, heat_boven, heat_onder
+    N = 40 * hoogte                               # zelfde dichtheid
+    box_length, box_height = BOX_SIZE_0, hoogte * BOX_SIZE_0
+    v_piston, work, impulse_outward = 0.0, 0.0, 0.0
+    deeltjes = []
+    create_particles(deeltjes)
+    T0 = temperature(deeltjes)
+    T_boven, T_onder = (1 + dT) * T0, (1 - dT) * T0
+    heat_boven = heat_onder = 0.0
+    bins = np.linspace(-box_height/2, box_height/2, 9)
+    ek_som, aantal = np.zeros(8), np.zeros(8)
+    for i in range(inloop + meten):
+        if i == inloop:
+            heat_boven = heat_onder = 0.0
+        for p in deeltjes:
+            p.update_position()
+        handle_collisions_snel(deeltjes)
+        y = np.array([p.r[1] for p in deeltjes])
+        ek = np.array([p.kin_energy for p in deeltjes])
+        T_laag_boven = ek[y > box_height/4].mean() * E_UNIT / k_B
+        T_laag_onder = ek[y < -box_height/4].mean() * E_UNIT / k_B
+        for p in deeltjes:
+            left_right_collision(p)
+            wand_thermostaat(p)
+        if i >= inloop:
+            idx = np.clip(np.digitize(y, bins) - 1, 0, 7)
+            ek_som += np.bincount(idx, ek, 8)
+            aantal += np.bincount(idx, minlength=8)
+    tijd = meten * DT * 1e-12                                   # s
+    P_warmte = (heat_boven - heat_onder) / 2 * E_UNIT / tijd    # gemiddelde van in en uit, W
+    profiel = (bins[:-1] + bins[1:]) / 2, ek_som / aantal * E_UNIT / k_B
+    print(f"h = {box_height:.0f} nm, N = {N}, dT = {T_boven - T_onder:.0f} K: "
+          f"in {heat_boven*E_UNIT/tijd:.2e} W, uit {-heat_onder*E_UNIT/tijd:.2e} W")
+    return P_warmte, T_boven - T_onder, profiel
+
+N_oud = N
+P_a, dT_a, prof_a = geleiding(4, 0.5)       # opdracht: 4x hoogte, 150% / 50%
+P_b, dT_b, prof_b = geleiding(4, 0.25)      # half zo groot temperatuurverschil
+P_c, dT_c, prof_c = geleiding(2, 0.5)       # half zo hoog (en half zo veel deeltjes)
+N = N_oud
+
+# wet van Fourier in 2D: P = kappa * b * dT/dy  (b = breedte). Helling uit het midden van het gas (niet de bins tegen de wand)
+print()
+for naam, P, prof in [('a: h=40, dT=50%', P_a, prof_a), ('b: h=40, dT=25%', P_b, prof_b), ('c: h=20, dT=50%', P_c, prof_c)]:
+    helling = np.polyfit(prof[0][1:-1], prof[1][1:-1], 1)[0]          # K/nm
+    print(f"{naam}: P = {P:.2e} W, dT/dy = {helling:5.2f} K/nm, "
+          f"kappa = {P / (BOX_SIZE_0 * helling):.1e} W/K")
+
+plt.figure()
+plt.plot(prof_a[0], prof_a[1], 'o-', label='h = 40 nm, dT = 50%')
+plt.plot(prof_b[0], prof_b[1], 's-', label='h = 40 nm, dT = 25%')
+plt.plot(prof_c[0], prof_c[1], '^-', label='h = 20 nm, dT = 50%')
+plt.xlabel('y [nm]')
+plt.ylabel('Temperatuur [K]')
+plt.legend()
+plt.show()
 ```

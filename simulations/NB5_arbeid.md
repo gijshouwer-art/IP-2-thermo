@@ -24,10 +24,7 @@ En vervolgens:
 
 In onderstaande animatie laten we het proces zien dat je gaat programmeren.
 
-<!-- ```{iframe} 
-YT van an
-
-``` -->
+<!-- iframe: YT van an (zonder code-fences, anders ziet jupytext de eerste codecel niet) -->
 
 ## Laden van eerdere code
 
@@ -162,9 +159,9 @@ def create_particles(particles):
         particles.append(ParticleClass(m=1.0, v=[vx, vy], r=[x, y], R=RADIUS))
     
 def temperature(particles) -> float:
-    # De oplossing van je vorige werkblad
-    ### YOUR CODE HERE ###
-    return 0.0
+    # zelfde als NB3: 2D, f=2, dus kT = <Ekin>  ->  T = <Ekin> / k
+    k = 1.380649e-23
+    return np.mean([p.kin_energy for p in particles]) / k
         
 def handle_collisions(particles):
     """ alle onderlinge botsingen afhandelen voor deeltjes in lijst """
@@ -308,12 +305,20 @@ Pas de code voor de functie `left_right_collisison` hieronder aan. Om het eenvou
 def left_right_collision(particle: ParticleClass):
     """ verzorgen van botsingen met wand links en rechts, die als zuiger kunnen bewegen """
     global box_length, v_piston, impulse_outward
+    # in het stelsel van de wand klapt de snelheid om: v_nieuw = 2*v_wand - v
+    # rechter wand beweegt met v_piston, linker wand met -v_piston
     if particle.r[0] > box_length/2 - particle.R:
-        # bereken de waarde voor de positie van het deeltje, de snelheid van het deeltje en de verandering van de totale stoot (impulse_outward) voor de rechter wand
-        ### YOUR CODE HERE ###
+        particle.r[0] = box_length/2 - particle.R
+        if particle.v[0] > v_piston:                   # alleen als deeltje naar de wand toe beweegt
+            v_oud = particle.v[0]
+            particle.v[0] = 2 * v_piston - v_oud
+            impulse_outward += particle.m * (v_oud - particle.v[0])
     elif particle.r[0] < -box_length/2 + particle.R:
-        # bereken de waarde voor de positie van het deeltje, de snelheid van het deeltje en de verandering van de totale stoot (impulse_outward) voor de linker wand
-        ### YOUR CODE HERE ###
+        particle.r[0] = -box_length/2 + particle.R
+        if particle.v[0] < -v_piston:
+            v_oud = particle.v[0]
+            particle.v[0] = -2 * v_piston - v_oud
+            impulse_outward += particle.m * (particle.v[0] - v_oud)
 ```
 
 Nu moeten we de simulatie opnieuw uitvoeren, om te controleren of de functie die je zojuist hebt opgesteld ook klopt:
@@ -342,12 +347,15 @@ for i in range(num_steps):
     temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Volume')
-plt.ylabel('Temperature')
+plt.xlabel('Volume (oppervlak, 2D) [nm$^2$]')
+plt.ylabel('Temperatuur [K]')
 
 temperatures = np.asarray(temperatures)
 
-### YOUR CODE HERE ###
+# simulatie-eenheden: massa = 1 N2-molecuul, snelheid in nm/ps = 1000 m/s
+M_UNIT = 28 * 1.66e-27              # kg
+E_UNIT = M_UNIT * 1e3**2            # J per energie-eenheid
+temperatures = temperatures * E_UNIT
 
 plt.plot(volumes, temperatures, '-r')
 
@@ -379,9 +387,26 @@ create_particles(particles)     # resetten deeltjes
 for i in range(num_steps):
     take_time_step(particles)
     # RUIMTE VOOR UITWERKING
-    ### YOUR CODE HERE ###
+    volumes[i] = box_length * box_height
+    pressures[i] = pressure
+
+# fit P = c * V^-gamma (begin overslaan: de gemiddelde druk moet eerst opbouwen)
+def macht(V, c, gamma):
+    return c * V**-gamma
+
+start = num_steps // 10
+popt, pcov = curve_fit(macht, volumes[start:], pressures[start:], p0=[1, 2])
+gamma_fit, dgamma = popt[1], np.sqrt(pcov[1, 1])
+print(f"gamma = {gamma_fit:.2f} ± {dgamma:.2f}")
 
 # PLOT GRAFIEK
+plt.figure()
+plt.xlabel('Volume [a.u.]')
+plt.ylabel('Druk [a.u.]')
+plt.plot(volumes, pressures, '-r', label='simulatie')
+plt.plot(volumes[start:], macht(volumes[start:], *popt), 'k--', label=f'fit, $\\gamma$ = {gamma_fit:.2f}')
+plt.legend()
+plt.show()
 ```
 
 Als je simulatie klopt heeft deze grafiek de vorm van een machtsfunctie met een negatieve exponent. 
@@ -394,10 +419,9 @@ _hint: dit is een experiment waarbij de wanden bewegen en de arbeid dus verander
 ```
 
 ```{solution} ex-arbeid-05
-Jouw antwoord hier...
+Er is geen warmtecontact, dus het proces is adiabatisch: $PV^\gamma = $ constant, met $\gamma = \frac{f+2}{f}$.
 
-### YOUR CODE HERE ###
-
+Onze simulatie is 2D, dus $f = 2$ en we verwachten $\gamma = 2$, oftewel $P \propto V^{-2}$. De fit geeft $\gamma \approx 3$, dus duidelijk meer.
 ```
 
 Zoals al stond vermeld, zie je dat er een structureel verschil zit tussen de waarde die je verwacht en de waarde die je uit de fit krijgt. Dat komt doordat het model dat we hier hebben gebouwd niet voldoet aan de eisen voor een ideaal gas. Zoek op welke eisen er bij een ideaal gas horen en beantwoordt de volgende vraag:
@@ -408,15 +432,16 @@ Wat is de eis voor een ideaal gas waar onze simulatie niet aan voldoet? Wat zou 
 ```
 
 ```{solution} ex-arbeid-07
-Jouw antwoord hier...
+Bij een ideaal gas zijn de deeltjes puntdeeltjes: ze nemen zelf geen volume in. Onze deeltjes hebben een straal van 0.3 nm, dus het vrije volume is kleiner dan `box_length * box_height`. Dat valt steeds meer op naarmate de doos kleiner wordt, waardoor de druk sneller stijgt en de fit een te grote $\gamma$ geeft.
 
-### YOUR CODE HERE ###
+Makkelijkste aanpassing: `RADIUS` kleiner maken. Of het volume van de deeltjes eraf halen: $V_\text{vrij} = V - N\pi R^2$.
 ```
 
 ```python
-# Ruimte voorverificatie als je dat wilt
-
-### YOUR CODE HERE ###
+# Ruimte voor verificatie: fit opnieuw met het vrije volume (volume min oppervlak van de deeltjes)
+V_vrij = volumes - N * np.pi * RADIUS**2
+popt_vrij, _ = curve_fit(macht, V_vrij[start:], pressures[start:], p0=[1, 2])
+print(f"gamma met vrij volume = {popt_vrij[1]:.2f}")
 ```
 
 ## Eerste hoofdwet
@@ -453,15 +478,23 @@ Pas de code voor de functie `left_right_collisison` hieronder nogmaals aan. Kopi
 def left_right_collision(particle: ParticleClass):
     """ verzorgen van botsingen met wand links en rechts, die als zuiger kunnen bewegen """
     global box_length, v_piston, impulse_outward, work
+    # arbeid door het gas per botsing: dW = v_piston * stoot (v_piston < 0 bij indrukken, dan W < 0)
     if particle.r[0] > box_length/2 - particle.R:
-        # kopieer de correcte code voor de positie van het deeltje, de snelheid van het deeltje, en de stoot als gevolg van de botsing met de rechter wand uit opgave 'wandbotsing'
-        # voeg nu ook de arbeid toe
-        ### YOUR CODE HERE ###
+        particle.r[0] = box_length/2 - particle.R
+        if particle.v[0] > v_piston:
+            v_oud = particle.v[0]
+            particle.v[0] = 2 * v_piston - v_oud
+            stoot = particle.m * (v_oud - particle.v[0])
+            impulse_outward += stoot
+            work += v_piston * stoot
     elif particle.r[0] - particle.R < -box_length / 2:
-        # kopieer de correcte code voor de positie van het deeltje, de snelheid van het deeltje, en de stoot als gevolg van de botsing met de linker wand uit opgave 'wandbotsing'
-        # voeg nu ook de arbeid toe
-        ### YOUR CODE HERE ###
-
+        particle.r[0] = -box_length/2 + particle.R
+        if particle.v[0] < -v_piston:
+            v_oud = particle.v[0]
+            particle.v[0] = -2 * v_piston - v_oud
+            stoot = particle.m * (particle.v[0] - v_oud)
+            impulse_outward += stoot
+            work += v_piston * stoot
 ```
 
 ## Reversibiliteit
@@ -483,13 +516,39 @@ box_length = BOX_SIZE_0         # zetten zuiger terug
 v_piston = V_PISTON_0
 create_particles(particles)     # resetten deeltjes 
 
+k = 1.380649e-23
+num_steps = 1000
+T_in, W_in = np.zeros(num_steps), np.zeros(num_steps)
+T_uit, W_uit = np.zeros(num_steps), np.zeros(num_steps)
+T_start = temperature(particles) * E_UNIT
+
 # geef hier de code voor de grafiek tijdens de 1000 tijdsstapjes waarin het volume wordt verkleind.
-### YOUR CODE HERE ###
+for i in range(num_steps):
+    take_time_step(particles)
+    T_in[i] = temperature(particles) * E_UNIT    # K
+    W_in[i] = work * E_UNIT                      # J, arbeid door het gas
 v_piston = -V_PISTON_0 # zuiger richting wordt omgedraaid
 # geef hier de code voor de grafiek tijdens de 1000 tijdsstapjes waarin het volume wordt vergroot tot de beginpositie.
 # Plot vervolgens de twee grafieken samen in een assenstelsel en geef ze een verschillende kleur.
-### YOUR CODE HERE ###
+for i in range(num_steps):
+    take_time_step(particles)
+    T_uit[i] = temperature(particles) * E_UNIT
+    W_uit[i] = work * E_UNIT
+
+# eerste hoofdwet: dU = -dW, met U = N k T (2D)  ->  T = T_start - W / (N k)
+W_lijn = np.linspace(min(W_in), 0, 2)
+plt.figure()
+plt.xlabel('Arbeid door het gas $W$ [J]')
+plt.ylabel('Temperatuur [K]')
+plt.plot(W_in, T_in, '-r', label='compressie')
+plt.plot(W_uit, T_uit, '-b', label='expansie')
+plt.plot(W_lijn, T_start - W_lijn / (N * k), 'k--', label='eerste hoofdwet')
+plt.legend()
+plt.show()
+print(f"T begin = {T_start:.0f} K, T eind = {T_uit[-1]:.0f} K")
 ```
+
+Beide lijnen liggen op de lijn van de eerste hoofdwet, en na de cyclus is het gas (bijna) terug op de begintemperatuur: het proces is (bijna) reversibel.
 
 ```{exercise} Afhankelijk van snelheid
 :label: ex-arbeid-11
@@ -506,8 +565,34 @@ box_length = BOX_SIZE_0         # zetten zuiger terug
 v_piston = 5 * V_PISTON_0
 create_particles(particles)     # resetten deeltjes
 
-### YOUR CODE HERE ###
+num_steps = 200                 # 2 x 200 = 400 stappen, zelfde afstand als hierboven
+T_in, W_in = np.zeros(num_steps), np.zeros(num_steps)
+T_uit, W_uit = np.zeros(num_steps), np.zeros(num_steps)
+T_start = temperature(particles) * E_UNIT
+
+for i in range(num_steps):
+    take_time_step(particles)
+    T_in[i] = temperature(particles) * E_UNIT
+    W_in[i] = work * E_UNIT
+v_piston = -5 * V_PISTON_0
+for i in range(num_steps):
+    take_time_step(particles)
+    T_uit[i] = temperature(particles) * E_UNIT
+    W_uit[i] = work * E_UNIT
+
+W_lijn = np.linspace(min(W_in), max(W_uit), 2)
+plt.figure()
+plt.xlabel('Arbeid door het gas $W$ [J]')
+plt.ylabel('Temperatuur [K]')
+plt.plot(W_in, T_in, '-r', label='compressie')
+plt.plot(W_uit, T_uit, '-b', label='expansie')
+plt.plot(W_lijn, T_start - W_lijn / (N * k), 'k--', label='eerste hoofdwet')
+plt.legend()
+plt.show()
+print(f"T begin = {T_start:.0f} K, T eind = {T_uit[-1]:.0f} K")
 ```
+
+Eerste hoofdwet klopt nog steeds (punten op de lijn), maar het gas komt niet meer terug op de begintemperatuur: de zuiger gaat te snel voor evenwicht in het gas, dus het proces is niet reversibel.
 
 In deze laatste simulatie zie je (bij een correcte code) dat nog altijd netjes wordt voldaan aan de eerste hoofdwet. Ondanks dat, zie je dat het systeem niet terugkeert naar de begintoestand. In het boek wordt dit omschreven in het deel over 'quasi-equilibrium': Processen moeten voldoende traag plaatsvinden zodat er zich een evenwicht kan vormen binnen het gas. Als processen te snel plaatsvinden is er geen sprake van equilibrium en kun je de macroscopische thermodynamische formules niet langer gebruiken. 
 
@@ -515,6 +600,8 @@ In deze laatste simulatie zie je (bij een correcte code) dat nog altijd netjes w
 :label: ex-arbeid-12
 Zorg ervoor dat er in de grafiek hierboven daadwerkelijk SI-eenheden op de assen staan, als je voor je code andere eenheden hebt gekozen. Bekijk ook wat de snelheid van de zuiger in SI-eenheden is. De kwaliteit van onze simulaties is onvoldoende gedetailleerd om echt uitspraken te kunnen doen over non-equilibrium processen, maar het antwoord laat zien dat we ons in het laboratorium niet direct zorgen hoeven maken.
 ```
+
+De grafieken hierboven staan al in SI-eenheden (K en J). Snelheid van de zuiger: $0.1 V_0 = 0.04$ nm/ps $= 40$ m/s, en in de snelle simulatie $5\times$ zo snel: $200$ m/s. Dat is in de orde van de snelheid van de moleculen zelf (400 m/s). Een zuiger in het lab beweegt hooguit een paar m/s, dus veel langzamer dan de moleculen: daar is het proces wel quasi-statisch.
 
 
 ```{exercise}
@@ -530,6 +617,64 @@ In bovenstaande simulatie hebben de twee zuigers een tegengestelde beweging. Maa
 - Verklaar het gedrag. Doe dit zowel op een microscopisch niveau (met stuiterende balletjes met een impuls en een energie) als op een macroscopisch niveau (met druk, volume en temperatuur)
 ```
 
-```python
+Beide wanden bewegen nu met `v_piston` naar rechts, dus de doos schuift op en het volume blijft gelijk. We houden het midden van de doos bij in `box_center`. Een botsing gaat net als hierboven: $v_\text{nieuw} = 2v_\text{wand} - v$, maar nu hebben beide wanden dezelfde snelheid.
 
+```python
+box_center = 0.0
+
+def left_right_collision(particle: ParticleClass):
+    """ beide wanden bewegen met v_piston dezelfde kant op """
+    global box_center, box_length, v_piston
+    rechts = box_center + box_length/2
+    links = box_center - box_length/2
+    if particle.r[0] > rechts - particle.R:
+        particle.r[0] = rechts - particle.R
+        if particle.v[0] > v_piston:
+            particle.v[0] = 2 * v_piston - particle.v[0]
+    elif particle.r[0] < links + particle.R:
+        particle.r[0] = links + particle.R
+        if particle.v[0] < v_piston:
+            particle.v[0] = 2 * v_piston - particle.v[0]
+
+def take_time_step(particles):
+    global box_center
+    box_center += v_piston * DT          # doos schuift op, lengte blijft gelijk
+    for p in particles:
+        p.update_position()
+    handle_walls(particles)
+    handle_collisions(particles)
+
+def schuif(v_zuiger, snelheid_factor=1.0):
+    """ zuigers een halve doos verplaatsen, geeft verplaatsing en temperatuur (K) terug """
+    global box_center, box_length, v_piston
+    box_center, box_length, v_piston = 0.0, BOX_SIZE_0, v_zuiger
+    create_particles(particles)
+    for p in particles:
+        p.v *= snelheid_factor           # hogere starttemperatuur: T schaalt met v^2
+    num_steps = round(BOX_SIZE_0 / 2 / (v_zuiger * DT))
+    x, T = np.zeros(num_steps), np.zeros(num_steps)
+    for i in range(num_steps):
+        take_time_step(particles)
+        x[i] = box_center
+        T[i] = temperature(particles) * E_UNIT
+    return x, T
+
+particles = []
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4))
+for factor, ax in [(1, ax1), (2, ax2)]:
+    for v_zuiger in [0.1 * V_0, 0.3 * V_0, 1.0 * V_0]:
+        x, T = schuif(v_zuiger, factor)
+        ax.plot(x, T, label=f'$v_z$ = {v_zuiger * 1000:.0f} m/s')
+    ax.set_xlabel('Verplaatsing zuigers [nm]')
+    ax.set_ylabel('Temperatuur [K]')
+    ax.set_title(f'starttemperatuur ~{factor**2 * 270:.0f} K')
+    ax.legend()
+plt.tight_layout()
+plt.show()
 ```
+
+Het gas wordt warmer, terwijl het volume gelijk blijft. Hoe sneller de zuigers, hoe sterker het effect. Bij een hogere starttemperatuur is de stijging relatief kleiner.
+
+**Microscopisch:** de linkerwand beweegt het gas in. Een deeltje dat daartegen botst, krijgt er $2v_z$ snelheid bij. De rechterwand beweegt van het gas af, dus daar verliest een deeltje $2v_z$. Tegen de naderende wand botsen de deeltjes echter vaker (relatieve snelheid $v_x + v_z$) dan tegen de wijkende wand ($v_x - v_z$). Netto komt er dus energie bij. Dat effect is groter als $v_z$ niet klein is ten opzichte van de snelheid van de deeltjes. Bij een hogere starttemperatuur bewegen de deeltjes sneller, en dan valt het minder op.
+
+**Macroscopisch:** het volume verandert niet, maar het gas loopt achter de zuigers aan. Voor de linkerzuiger hoopt het gas zich op (hogere druk) en achter de rechterzuiger ontstaat een lagere druk. De linkerzuiger doet dus meer arbeid op het gas ($P_L\,dV$) dan het gas op de rechterzuiger terugdoet ($P_R\,dV$). Het verschil gaat naar de inwendige energie, dus T stijgt. Bij een langzame zuiger is $P_L \approx P_R$ (quasi-statisch) en blijft T vrijwel gelijk. Het is een irreversibel proces, net als wrijving.

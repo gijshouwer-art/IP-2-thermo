@@ -238,12 +238,6 @@ Gebruik deze functie om een simulatie te maken waarin je de temperatuur als func
 ```python tags=["NB3_check_const_temp"]
 # ruimte voor uitwerking
 
-# omrekenfactoren naar SI (zie opgave 3)
-k_B = 1.380649e-23
-M_UNIT = 28 * 1.66e-27                       # kg (N2)
-V_UNIT = np.sqrt(2 * k_B * 293 / M_UNIT)     # m/s, ~417
-E_UNIT = M_UNIT * V_UNIT**2                  # J
-
 particles = []
 temperatures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
@@ -251,12 +245,12 @@ times = np.linspace(1, 100, 100)
 create_particles(particles)
 for i in range(100):
     take_time_step(particles)
-    # vastleggen van temperatuur per tijdstap
-    temperatures[i] = temperature(particles) * E_UNIT        # Ekin in J -> T in K
+    # vastleggen van temperatuur per tijdstap (simulatie-eenheden, SI volgt in opgave 3)
+    temperatures[i] = temperature(particles)
 
 plt.figure()
-plt.xlabel('Time')
-plt.ylabel('Temperature [K]')
+plt.xlabel('Time [step]')
+plt.ylabel('Temperature [a.u.]')
 # plotten van tijd tegen temperatuur
 plt.plot(times, temperatures)
 plt.show()
@@ -277,13 +271,18 @@ In een vorige module heb je de vermenigvuldigingsfactoren en eenheden bij de con
 factoren uit NB2: oppervlak per deeltje is $(1.6\,\mathrm{nm})^2$ en 100/40 = 2.5 eenheden$^2$ per deeltje, dus 1 lengte eenheid is ongeveer 1 nm. Snelheid: $v=\sqrt{2kT/m}\approx 4\cdot10^2$ m/s voor N$_2$ bij 293 K. Massa is 1 N$_2$-molecuul.
 
 ```python
+# omrekenfactoren naar SI
+k_B = 1.380649e-23
+M_UNIT = 28 * 1.66e-27                        # kg (N2)
+V_UNIT = np.sqrt(2 * k_B * 293 / M_UNIT)      # m/s, ~417
+E_UNIT = M_UNIT * V_UNIT**2                   # J per energie-eenheid
 L_UNIT = 1.6e-9 / np.sqrt(BOX_SIZE_0**2 / N)  # m en ongv 1 nm
 T_UNIT = L_UNIT / V_UNIT        # seconde per tijdeenheid
 
 plt.figure()
 plt.xlabel('Tijd [ps]')
 plt.ylabel('Temperatuur [K]')
-plt.plot(times * DT * T_UNIT * 1e12, temperatures)
+plt.plot(times * DT * T_UNIT * 1e12, temperatures * E_UNIT)   # temperature() geeft <Ekin>/k, Ekin nog in eenheden
 plt.show()
 ```
 

@@ -414,7 +414,7 @@ Als je heel nauwkeurig naar de waarde voor de totale kinetische energie kijkt, d
 ```
 
 ```{solution} ex-recap-8
-De variatie is vele male kleiner dan de energie (E_tot). De variatie kan verklaard worden door afrondingsfouten. Natuurkundig gezien is er geen energieverlies omdat het om elastische botstingen gaat```
+De variatie is vele male kleiner dan de energie (E_tot). De variatie kan verklaard worden door afrondingsfouten. Natuurkundig gezien is er geen energieverlies omdat het om elastische botsingen gaat.
 
 
 Voor simulaties waarbij de kans op botsingen heel groot is (richting vloeistof), is er een handige methode om de snelheid van je simulatie op te voeren.
@@ -443,6 +443,57 @@ Maak een script waarbij twee deeltjes met dezelfde (absolute) snelheid op een de
 - Laat zien dat 'slechts' twee deeltjes een interactie met elkaar aan gaan.
 - Leg uit waarom dat een acceptabele benadering is wanneer je veel deeltjes botsingen per tijdseenheid hebt.
 - Voor wie een uitdaging wil: maak een grafiek met het aantal botsingen per tijdseenheid. Dit om bovenstaande benadering verder te verantwoorden.
+```
+
+```{solution} ex-recap-10
+De code loopt over alle deeltjes `p1` en zoekt een `p2` waarmee die overlapt. Na een botsing gaat `p2` op de `ignore_list`, zodat `p2` daarna niet zelf nog als `p1` gaat zoeken. Zo worden er minder paren bekeken. Een botsing is altijd tussen precies twee deeltjes: een drievoudige botsing wordt opgeknipt in losse paren.
+
+Hieronder: A en C bewegen met dezelfde snelheid op B af en raken B tegelijk. De code doet eerst A–B (A stopt, B krijgt de snelheid van A) en daarna pas C–B. Uitkomst: A = 0, B = −1, C = 1. Een echte botsing van drie deeltjes tegelijk is symmetrisch en zou A = −1, B = 0, C = 1 geven. Er gaan dus steeds 'slechts' twee deeltjes een interactie aan, en de volgorde in de lijst bepaalt de uitkomst.
+
+Acceptabel bij veel botsingen: drie deeltjes die precies tegelijk botsen komt bijna nooit voor (zie grafiek: maar een paar botsingen per tijdstap, en bijna nooit een deeltje met twee overlappen tegelijk: zo'n 0,7 botsing per stap en maar ~14 keer in 500 stappen). Die paar keer is de uitkomst iets anders dan bij een echte drievoudige botsing, maar impuls en energie blijven behouden, dus gemiddeld over heel veel botsingen maakt dat niks uit.
+```
+
+```python
+def handle_collisions_ignore(particles):
+    """ de versie met ignore_list, geeft terug welke paren gebotst hebben """
+    ignore_list, paren = [], []
+    for i, p1 in enumerate(particles):
+        if p1 in ignore_list:
+            continue
+        for j, p2 in enumerate(particles):
+            if p1 is p2:
+                continue
+            if collide_detection(p1, p2):
+                particle_collision(p1, p2)
+                ignore_list.append(p2)
+                paren.append((i, j))
+    return paren
+
+# A en C even ver van B, zelfde snelheid naar B toe: ze overlappen allebei al met B
+A = ParticleClass(m=1, v=[ V_0, 0], r=[-0.55, 0], R=RADIUS)
+B = ParticleClass(m=1, v=[ 0,   0], r=[ 0,    0], R=RADIUS)
+C = ParticleClass(m=1, v=[-V_0, 0], r=[ 0.55, 0], R=RADIUS)
+paren = handle_collisions_ignore([A, B, C])
+print("gebotst (0=A, 1=B, 2=C):", paren)
+print("vx na botsing: A =", A.v[0], " B =", B.v[0], " C =", C.v[0])
+
+# uitdaging: botsingen per tijdstap in de gewone simulatie
+particles = []
+create_particles(particles)
+botsingen_per_stap, drievoudig = [], 0
+for i in range(500):
+    take_time_step(particles)
+    overlap = [sum(collide_detection(p, q) for q in particles if q is not p) for p in particles]
+    botsingen_per_stap.append(sum(overlap) // 2)
+    drievoudig += sum(n >= 2 for n in overlap)
+
+plt.figure()
+plt.plot(np.arange(500) * DT, botsingen_per_stap, '.')
+plt.xlabel('tijd')
+plt.ylabel('botsingen per tijdstap')
+plt.show()
+print(f"gemiddeld {np.mean(botsingen_per_stap):.2f} botsingen per tijdstap, "
+      f"{drievoudig} keer een deeltje met 2+ overlappen in 500 stappen")
 ```
 
 
@@ -855,9 +906,6 @@ plt.ylabel('aantal botsingen per tijdstap')
 plt.show()
 
 print('gemiddeld', np.mean(botsingen), 'botsingen per tijdstap')
-```
-
-
 ```
 
 ```{warning} 🌶 Let op!
