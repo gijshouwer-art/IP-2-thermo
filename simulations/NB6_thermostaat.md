@@ -461,6 +461,7 @@ Klaar? Bekijk de twee versies, kies de beste en doe een `Pull Request` naar `Mai
 ```
 
 ```{exercise} 🌶 Uitbreiding
+:label: ex-thermostat-08
 In bovenstaande simulatie zijn de onder- en bovenwand allebei een thermostaat die naar dezelfde temperatuur toewerken.
 Als we die temperaturen verschillend maken, kunnen we kijken naar de thermische geleiding van het gas. 
 
@@ -557,4 +558,13 @@ plt.xlabel('y [nm]')
 plt.ylabel('Temperatuur [K]')
 plt.legend()
 plt.show()
+```
+
+```{solution} ex-thermostat-08
+Resultaat (40 nm hoog, 160 deeltjes, wanden op 150% en 50% van $T_0 \approx 270$ K):
+
+- In stationaire toestand gaat er boven evenveel warmte het gas in als er onder uit gaat (beide $\approx 5 \cdot 10^{-10}$ W), en het temperatuurprofiel is lineair. Dat is precies wat de wet van Fourier voorspelt.
+- Half zo groot temperatuurverschil: de warmtestroom wordt ook half zo groot ($2{,}7$ vs $5{,}2 \cdot 10^{-10}$ W). Hij is dus evenredig met $\Delta T$.
+- Half zo hoog (met dezelfde dichtheid): de warmtestroom wordt maar $\approx 1{,}3\times$ zo groot in plaats van $2\times$. Dat komt door een temperatuursprong bij de wanden: het gas vlak bij de wand bereikt de wandtemperatuur niet. Die sprong is bij beide hoogtes even groot en telt dus bij de lage doos relatief zwaarder. Kijk je naar de temperatuurgradiënt in het gas zelf ($P = \kappa \, b \, \frac{dT}{dy}$), dan geldt de evenredigheid wel.
+- Warmtegeleidingscoëfficiënt uit de helling in het midden: $\kappa \approx 6$–$9 \cdot 10^{-12}$ W/K, voor alle drie de simulaties ongeveer gelijk. Het is dus een eigenschap van het gas.
 ```
